@@ -430,6 +430,20 @@ class Optimizer {
                     rewriteAsObjectChildren(n, n.getFirstChild());
                     return NoType;
                 }
+            case Token.OBJECT_REST:
+                {
+                    // like above, computed keys are not children but must be objects
+                    Object[] ids = (Object[]) n.getProp(Node.OBJECT_IDS_PROP);
+                    for (int i = 0; i < ids.length; i++) {
+                        if (ids[i] instanceof Node key
+                                && rewriteForNumberVariables(key, NoType) == NumberType
+                                && !convertParameter(key)) {
+                            ids[i] = new Node(Token.TO_OBJECT, key);
+                        }
+                    }
+                    rewriteAsObjectChildren(n, n.getFirstChild());
+                    return NoType;
+                }
             default:
                 {
                     rewriteAsObjectChildren(n, n.getFirstChild());
