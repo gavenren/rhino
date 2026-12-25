@@ -478,6 +478,30 @@ class SuperTest {
             Utils.assertEcmaErrorES6(
                     "TypeError: Cannot read property \"x\" from null (test#3)", script);
         }
+
+        @Test
+        void byNameAfterNestedObjectLiteral() {
+            String script =
+                    ""
+                            + "var o = {\n"
+                            + "  __proto__: { x: 1 },\n"
+                            + "  a: { __proto__: { x: 2 }, f() { return super.x; } },\n"
+                            + "  f() { return super.x; }\n"
+                            + "};\n"
+                            + "o.f() + ',' + o.a.f();";
+            Utils.assertWithAllModes_ES6("1,2", script);
+        }
+
+        @Test
+        void byNameAfterConditionalObjectLiteral() {
+            String script =
+                    "function make(c) {\n"
+                            + "  return { __proto__: { x: 1 }, a: c ? {} : 0, f() { return super.x; }"
+                            + " };\n"
+                            + "}\n"
+                            + "make(true).f() + ',' + make(false).f();";
+            Utils.assertWithAllModes_ES6("1,1", script);
+        }
     }
 
     @Nested

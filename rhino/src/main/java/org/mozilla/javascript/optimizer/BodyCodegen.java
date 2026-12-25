@@ -2723,6 +2723,7 @@ class BodyCodegen {
                 "newObject",
                 "(Lorg/mozilla/javascript/VarScope;)Lorg/mozilla/javascript/Scriptable;");
         cfw.add(ByteCode.DUP);
+        int outerHomeObjectLocal = savedHomeObjectLocal;
         savedHomeObjectLocal = getNewWordLocal();
         cfw.addAStore(savedHomeObjectLocal);
         cfw.add(ByteCode.DUP);
@@ -2762,6 +2763,10 @@ class BodyCodegen {
                         + "Lorg/mozilla/javascript/Context;"
                         + "Lorg/mozilla/javascript/VarScope;"
                         + ")V");
+
+        // The rest of an enclosing literal needs its own object again
+        releaseWordLocal(savedHomeObjectLocal);
+        savedHomeObjectLocal = outerHomeObjectLocal;
     }
 
     private void visitSpecialCall(Node node, int type, int specialType, Node child) {
