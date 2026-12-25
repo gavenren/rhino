@@ -131,4 +131,9 @@ public class ObjectLiteralSpreadTest {
                         + "result[0] + result[1] + result[2] + ':' + Object.keys(result).length";
         Utils.assertWithAllModes_ES6("abc:3", script);
     }
+
+    @Test
+    public void testObjectSpreadNumber() {
+        Utils.assertWithAllModes_ES6("a", "Object.keys({ a: 1, ...2, ...0.5 }).join()");
+    }
 }
