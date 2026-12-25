@@ -5754,6 +5754,7 @@ public class ScriptRuntime {
             Context cx,
             VarScope scope) {
         int end = propertyIds == null ? 0 : propertyIds.length;
+        boolean hasAccessor = false;
         for (int i = 0; i != end; ++i) {
             Object id = propertyIds[i];
 
@@ -5762,7 +5763,14 @@ public class ScriptRuntime {
             Object value = propertyValues[i];
 
             if (getterSetter == 0) {
-                if (id instanceof SymbolKey) {
+                if (hasAccessor && !NativeObject.PROTO_PROPERTY.equals(id)) {
+                    // Replace an accessor of the same name instead of calling its setter
+                    ((ScriptableObject) object)
+                            .defineOwnProperty(
+                                    cx,
+                                    id,
+                                    new ScriptableObject.DescriptorInfo(true, true, true, value));
+                } else if (id instanceof SymbolKey) {
                     SymbolKey sym = (SymbolKey) id;
                     SymbolScriptable so = (SymbolScriptable) object;
                     so.put(sym, object, value);
@@ -5799,6 +5807,7 @@ public class ScriptRuntime {
                 }
             } else {
                 ScriptableObject so = (ScriptableObject) object;
+                hasAccessor = true;
                 Callable getterOrSetter = (Callable) value;
                 boolean isSetter = getterSetter == 1;
                 if (isSymbol(id)) {
