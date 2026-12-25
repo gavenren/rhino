@@ -1191,6 +1191,29 @@ public final class IRFactory {
         int lineno = node.getLineno(), column = node.getColumn();
         Node switchExpr = transform(node.getExpression());
 
+        // Transform the cases while the switch still owns its symbols: a destructuring
+        // declaration defines its names here, not in the parser.
+        List<Node> caseExprs = new ArrayList<>();
+        List<Node> caseBodies = new ArrayList<>();
+        parser.pushScope(node);
+        try {
+            for (SwitchCase sc : node.getCases()) {
+                AstNode expr = sc.getExpression();
+                caseExprs.add(expr != null ? transform(expr) : null);
+
+                List<AstNode> stmts = sc.getStatements();
+                Node body = new Block();
+                if (stmts != null) {
+                    for (AstNode kid : stmts) {
+                        body.addChildToBack(transform(kid));
+                    }
+                }
+                caseBodies.add(body);
+            }
+        } finally {
+            parser.popScope();
+        }
+
         Scope block = Scope.splitScope(node);
         block.setLineColumnNumber(lineno, column);
         block.addChildToBack(node);
@@ -1218,38 +1241,12 @@ public final class IRFactory {
             outer.addChildToBack(block);
         }
 
-        // Can't use pushScope/popScope here since splitScope moves the symbol table
-        // We set currentScope to 'node' (not 'block') so nested scopes can be pushed,
-        // since their parent pointers were set to 'node' during parsing. Variable resolution
-        // works correctly because it walks up the parentScope chain, where node.parentScope =
-        // block.
-        Scope savedScope = parser.currentScope;
-        parser.currentScope = node;
-        try {
-            node.addChildToBack(switchExpr);
-
-            for (SwitchCase sc : node.getCases()) {
-                AstNode expr = sc.getExpression();
-                Node caseExpr = null;
-
-                if (expr != null) {
-                    caseExpr = transform(expr);
-                }
-
-                List<AstNode> stmts = sc.getStatements();
-                Node body = new Block();
-                if (stmts != null) {
-                    for (AstNode kid : stmts) {
-                        body.addChildToBack(transform(kid));
-                    }
-                }
-                addSwitchCase(block, caseExpr, body);
-            }
-            closeSwitch(block);
-            return outer != null ? outer : block;
-        } finally {
-            parser.currentScope = savedScope;
+        node.addChildToBack(switchExpr);
+        for (int i = 0; i < caseBodies.size(); i++) {
+            addSwitchCase(block, caseExprs.get(i), caseBodies.get(i));
         }
+        closeSwitch(block);
+        return outer != null ? outer : block;
     }
 
     private Node transformThrow(ThrowStatement node) {

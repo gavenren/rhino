@@ -93,4 +93,48 @@ class SwitchScopeTest {
                         + "}\n"
                         + "var it = g(); it.next(); it.next('foo').value");
     }
+
+    @Test
+    void destructuringInCase() {
+        Utils.assertWithAllModes_ES6(
+                "1,2,3",
+                "var r;\n"
+                        + "switch (1) { case 1: const {a, b: [b]} = {a: 1, b: [2]}; let [c] = [3]; r ="
+                        + " [a, b, c]; }\n"
+                        + "r.join()");
+    }
+
+    @Test
+    void destructuringInCaseInFunction() {
+        Utils.assertWithAllModes_ES6(
+                "1,2,3",
+                "function f(x) {\n"
+                        + "  switch (x) { case 1: const {a, b: [b]} = {a: 1, b: [2]}; let [c] = [3];"
+                        + " return [a, b, c]; }\n"
+                        + "}\n"
+                        + "f(1).join()");
+    }
+
+    @Test
+    void destructuringInCaseShadowsOuterVariable() {
+        Utils.assertWithAllModes_ES6(
+                "inner,outer",
+                "function f() {\n"
+                        + "  let a = 'outer', r;\n"
+                        + "  switch (1) { case 1: let {a} = {a: 'inner'}; r = a; }\n"
+                        + "  return [r, a].join();\n"
+                        + "}\n"
+                        + "f()");
+    }
+
+    @Test
+    void caseExpressionSeesDestructuredName() {
+        Utils.assertWithAllModes_ES6(
+                "default",
+                "let x = 1;\n"
+                        + "var r;\n"
+                        + "switch (1) { case x: r = 'case'; break; default: r = 'default'; let {x} ="
+                        + " {x: 1}; }\n"
+                        + "r");
+    }
 }
